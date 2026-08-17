@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pre Paper AI — Clickable Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#16283a; --board-2:#1d3349; --chalk:#f3efe3; --chalk-dim:#c7d3dd;
+    --chalk-yellow:#eac468; --chalk-teal:#6db8bd; --line:#3a5064;
+    --paper:#faf7ef; --ink:#16283a; --sub:#8a8168; --field:#e4dfd0;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--board);color:var(--chalk);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3{font-family:'Fraunces',serif;font-weight:600;margin:0;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--chalk-yellow);display:block;margin-bottom:.5rem;}
+
+  .hero{max-width:760px;margin:0 auto;padding:4rem 1.5rem 1rem;text-align:center;}
+  .hero h1{font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.15;}
+  .hero p{color:var(--chalk-dim);font-size:1.05rem;line-height:1.6;margin-top:1rem;}
+
+  .stage{max-width:1100px;margin:0 auto;padding:2.5rem 1.5rem 5rem;display:grid;grid-template-columns:320px 1fr;gap:3rem;align-items:start;}
+  @media (max-width:820px){.stage{grid-template-columns:1fr;justify-items:center;}}
+
+  /* phone */
+  .phone-wrap{position:sticky; top:2rem;}
+  @media (max-width:820px){.phone-wrap{position:static;}}
+  .dots{display:flex;gap:.4rem;justify-content:center;margin-bottom:1rem;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--line);transition:.2s;}
+  .dot.on{background:var(--chalk-yellow);width:18px;border-radius:4px;}
+
+  .phone{width:300px;height:612px;margin:0 auto;border-radius:38px;background:#0e1a26;
+    border:6px solid #0e1a26;box-shadow:0 30px 60px -20px rgba(0,0,0,.6),0 0 0 1px var(--line);
+    position:relative;overflow:hidden;}
+  .phone::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:120px;height:22px;background:#0e1a26;border-radius:0 0 14px 14px;z-index:5;}
+  .screen{position:absolute;inset:0;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;font-size:.82rem;}
+  .statusbar{padding:1.6rem 1rem .5rem;font-family:'JetBrains Mono',monospace;font-size:.66rem;color:#9aa5ac;display:flex;justify-content:space-between;flex-shrink:0;}
+  .topbar{display:flex;align-items:center;gap:.6rem;padding:0 1rem .6rem;flex-shrink:0;}
+  .backbtn{width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid var(--field);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.85rem;flex-shrink:0;}
+  .backbtn:hover{background:#f2ede0;}
+  .topbar .title{font-weight:600;font-size:.88rem;}
+  .body{flex:1;padding:.3rem 1.1rem 1.1rem;overflow-y:auto;}
+  .body::-webkit-scrollbar{width:4px;} .body::-webkit-scrollbar-thumb{background:#ddd6c4;border-radius:4px;}
+  .body h4{font-family:'Fraunces',serif;font-size:1.15rem;margin:.5rem 0 .8rem;}
+  .sub{color:var(--sub);font-size:.72rem;margin:-0.5rem 0 .9rem;}
+
+  button.app-btn{cursor:pointer;border:none;font-family:'Inter',sans-serif;}
+  .btn-primary{background:var(--ink);color:var(--paper);border-radius:10px;padding:.68rem 1rem;font-size:.8rem;font-weight:600;width:100%;text-align:center;}
+  .btn-primary:disabled{opacity:.35;cursor:not-allowed;}
+  .btn-secondary{background:transparent;color:var(--ink);border:1.5px solid var(--ink)!important;border-radius:10px;padding:.6rem 1rem;font-size:.8rem;font-weight:600;width:100%;text-align:center;margin-top:.5rem;}
+  .btn-ghost{background:none;border:none;color:var(--sub);font-size:.74rem;text-decoration:underline;padding:.3rem;}
+
+  .field{border:1px solid var(--field);border-radius:9px;padding:.6rem .75rem;font-size:.78rem;color:var(--ink);margin-bottom:.6rem;background:#fff;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+  .field.selected{border-color:var(--ink);background:#fbf9f2;}
+  .field .arrow{color:#b8b0a0;font-size:.7rem;}
+  .field-label{font-family:'JetBrains Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;color:var(--sub);margin:.7rem 0 .3rem;}
+
+  .chiprow{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem;}
+  .chip{border:1px solid var(--field);border-radius:999px;padding:.32rem .7rem;font-size:.7rem;background:#fff;cursor:pointer;}
+  .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+
+  .lib-card{border:1px solid var(--field);border-radius:10px;padding:.6rem .7rem;margin-bottom:.55rem;background:#fff;cursor:pointer;}
+  .lib-card.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset;}
+  .lib-card .t{font-weight:600;font-size:.8rem;}
+  .lib-card .s{font-size:.68rem;color:var(--sub);}
+
+  .profile-avatar{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#eac468,#e08a7d);margin:.4rem auto 1rem;}
+  .prow{display:flex;justify-content:space-between;padding:.55rem 0;border-bottom:1px solid #ece7da;font-size:.78rem;}
+  .prow:last-child{border-bottom:none;}
+  .prow .k{color:var(--sub);}
+
+  .bubble{max-width:84%;padding:.6rem .8rem;border-radius:14px;font-size:.76rem;line-height:1.45;margin-bottom:.55rem;opacity:0;transform:translateY(6px);animation:pop .35s forwards;}
+  @keyframes pop{to{opacity:1;transform:translateY(0);}}
+  .bubble.ai{background:#eef1ea;color:#33403a;border-bottom-left-radius:4px;}
+  .bubble.teacher{background:var(--ink);color:var(--paper);margin-left:auto;border-bottom-right-radius:4px;}
+  .typing{display:flex;gap:3px;padding:.2rem 0;}
+  .typing span{width:5px;height:5px;border-radius:50%;background:#a9b3a0;animation:blink 1.2s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s;} .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.25;}40%{opacity:1;}}
+
+  .choice-row{display:flex;gap:.5rem;margin-top:.3rem;}
+  .choice{flex:1;border:1.5px solid var(--ink);border-radius:10px;padding:.55rem .4rem;text-align:center;font-size:.72rem;font-weight:600;background:#fff;cursor:pointer;}
+  .choice:hover{background:#f2ede0;}
+
+  .marks-box{border:1px solid var(--field);border-radius:10px;padding:.7rem;background:#fff;text-align:center;}
+  .marks-num{font-family:'Fraunces',serif;font-size:1.7rem;}
+  .marks-label{font-size:.62rem;color:var(--sub);text-transform:uppercase;letter-spacing:.05em;}
+  .stepper{display:flex;align-items:center;justify-content:center;gap:.9rem;margin-top:.5rem;}
+  .stepper button{width:30px;height:30px;border-radius:50%;border:1px solid var(--ink);background:#fff;font-size:1rem;cursor:pointer;}
+
+  .preview-line{border-bottom:1px dashed #ddd6c4;padding:.45rem 0;font-size:.74rem;display:flex;justify-content:space-between;}
+  .badge-ok{background:#dcebe0;color:#356148;font-size:.6rem;padding:.15rem .5rem;border-radius:999px;font-family:'JetBrains Mono',monospace;}
+  .checklist .prow{align-items:center;}
+
+  .pdf-mock{width:150px;height:190px;background:#fff;border:1px solid var(--field);border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,.08);padding:.7rem;margin:0 auto;}
+  .pdf-mock div{height:3px;background:#eee;margin-bottom:5px;border-radius:2px;}
+  .pdf-mock .h{height:6px;width:55%;background:#ddd;margin-bottom:8px;}
+
+  .instructions{padding-top:.4rem;}
+  .instructions h3{font-family:'Fraunces',serif;font-size:1.6rem;margin-bottom:.7rem;}
+  .instructions p{color:var(--chalk-dim);line-height:1.65;font-size:.98rem;margin-bottom:1.1rem;}
+  .instructions .hint{display:flex;gap:.6rem;align-items:flex-start;background:var(--board-2);border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem;font-size:.88rem;color:var(--chalk-dim);}
+  .instructions .hint b{color:var(--chalk-yellow);}
+  .flow-mini{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:1.4rem;font-family:'JetBrains Mono',monospace;font-size:.68rem;}
+  .flow-mini span.n{background:var(--board-2);border:1px solid var(--line);border-radius:999px;padding:.32rem .7rem;color:var(--chalk-dim);}
+  .flow-mini span.n.done{color:var(--chalk-yellow);border-color:var(--chalk-yellow);}
+  .flow-mini span.sep{color:var(--line);align-self:center;}
+
+  .restart{margin-top:1.3rem;background:transparent;border:1px solid var(--line);color:var(--chalk-dim);border-radius:999px;padding:.5rem 1rem;font-size:.78rem;cursor:pointer;font-family:'JetBrains Mono',monospace;}
+  .restart:hover{border-color:var(--chalk-yellow);color:var(--chalk);}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <span class="eyebrow">Pre Paper AI · Clickable Walkthrough</span>
+  <h1>Tap through the app like a teacher would.</h1>
+  <p>This is a live prototype — press the buttons on the screen below to move from signing in, to the library, to setting up a paper, talking to the AI, setting marks, and reviewing the finished PDF.</p>
+</div>
+
+<div class="stage">
+  <div class="phone-wrap">
+    <div class="dots" id="dots"></div>
+    <div class="phone"><div class="screen" id="screen"></div></div>
+    <div style="text-align:center;"><button class="restart" id="restart">↺ Restart from Sign in</button></div>
+  </div>
+
+  <div class="instructions">
+    <span class="eyebrow" id="stepEyebrow">Step</span>
+    <h3 id="stepTitle">—</h3>
+    <p id="stepDesc">—</p>
+    <div class="hint" id="stepHint"><b>Try it →</b><span id="stepHintText"></span></div>
+    <div class="flow-mini" id="flowMini"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- state ---------- */
+const state = {
+  screen: 'login',
+  history: [],
+  profileDone:false,
+  book:null,
+  cls:null, subject:null, lessons:null,
+  qStep:0,
+  totalMarks:5, markA:2, markB:3,
+};
+
+const order = ['login','profile','library','setup','conversation','marks','preview','review','final'];
+
+const copy = {
+  login:{eyebrow:'Step 1', title:'Sign in with Google', desc:'One tap, no registration form. New teachers get a starter amount of free credits automatically.', hint:'Tap "Continue with Google" to enter the app.'},
+  profile:{eyebrow:'Step 2', title:'Complete the profile', desc:'Simple and optional-by-default — name and photo come from Google; school and subjects are nice-to-haves, not blockers.', hint:'Tap "Continue to Library" when ready.'},
+  library:{eyebrow:'Step 3', title:'Open the Library', desc:'The teacher\’s source material: platform books, books shared by other teachers, and their own uploads.', hint:'Tap a book to select it as your source, then tap "Create New Exam Paper".'},
+  setup:{eyebrow:'Step 4', title:'Set up the paper', desc:'Class and subject are required. Lesson range is optional \— it just narrows what the AI can draw from.', hint:'Pick a class, subject, and lesson chips, then tap "Start Conversation".'},
+  conversation:{eyebrow:'Step 5', title:'Talk to the AI', desc:'The teacher describes the question naturally. The AI restates its understanding and asks who should write it.', hint:'Tap "Continue" to advance the conversation, and pick a choice when asked.'},
+  marks:{eyebrow:'Step 6', title:'Assign the marks', desc:'AI asks for the total, then the split across sub-questions \— nothing left implicit.', hint:'Use the +/- steppers, then tap "Confirm & Add Question".'},
+  preview:{eyebrow:'Step 7', title:'Preview the paper', desc:'The teacher can check numbering, structure and marks at any time without losing progress.', hint:'Tap "Finish Paper" to move to the final review.'},
+  review:{eyebrow:'Step 8', title:'Final review', desc:'A last checklist before committing \— coverage, numbering, difficulty, total marks.', hint:'Tap "Approve Paper" to generate the final file.'},
+  final:{eyebrow:'Step 9', title:'Final paper, ready to share', desc:'The approved paper renders as a clean, printable PDF the teacher can download or share.', hint:'Tap "Download PDF" \— that\’s the whole journey!'},
+};
+
+function go(screen){
+  state.history.push(state.screen);
+  state.screen = screen;
+  if(screen==='conversation') state.qStep = 0;
+  render();
+}
+function back(){
+  if(state.history.length){ state.screen = state.history.pop(); render(); }
+}
+function restart(){
+  state.screen='login'; state.history=[]; state.qStep=0;
+  document.getElementById('restart').blur();
+  render();
+}
+
+/* ---------- conversation script ---------- */
+const convoScript = [
+  {who:'ai', text:'Hi! Describe the first question — by voice or text.'},
+  {who:'teacher', text:'I need Question 1 with two sub-questions: MCQ and Fill in the blanks.'},
+  {who:'ai', text:'Got it \— (a) MCQ, (b) Fill in the blanks. Should I create the questions, or will you provide them?'},
+  {who:'choice'},
+  {who:'ai', text:'Generating suitable questions from Class 9 Science, Ch. 4–...'},
+  {who:'ai', text:'Here they are \— review them, then let\’s set the marks.'},
+];
+
+/* ---------- screen renderers ---------- */
+function screenHTML(){
+  switch(state.screen){
+
+    case 'login': return `
+      <div class="statusbar"><span>9:41</span><span>\●\●\●</span></div>
+      <div class="body" style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;text-align:center;">
+        <div style="width:56px;height:56px;border-radius:50%;background:#eee7d5;margin-bottom:1rem;"></div>
+        <h4>Welcome to<br>Pre Paper AI</h4>
+        <p class="sub">Create exam papers by talking, not typing.</p>
+        <button class="app-btn btn-primary" onclick="go('profile')">Continue with Google</button>
+        <p style="color:#a39c86;font-size:.62rem;margin-top:1rem;">🎁 New teachers get free credits</p>
+      </div>`;
+
+    case 'profile': return `
+      <div class="statusbar"><span>9:41</span><span>\●\●\●</span></div>
+      <div class="topbar"><div class="backbtn" onclick="back()">\←</div><div class="title">Profile</div></div>
+      <div class="body">
+        <div class="profile-avatar"></div>
+        <div class="prow"><span class="k">Name</span><span>Asha Rao</span></div>
+        <div class="prow"><span class="k">School</span><span>Sunrise High School</span></div>
+        <div class="prow"><span class="k">Preferred subjects</span><span>Science, Maths</span></div>
+        <div class="prow"><span class="k">Credits</span><span>10 free</span></div>
+        <button class="app-btn btn-primary" style="margin-top:1rem;" onclick="go('library')">Continue to Library</button>
+      </div>`;
+
+    case 'library': return `
+      <div class="statusbar"><span>9:41</span><span>\●\●\●</span></div>
+      <div class="topbar"><div class="backbtn" onclick="back()">\←</div><div class="title">Library</div></div>
+      <div class="body">
+        <p class="sub" style="margin-top:0;">Tap a book to use as your source</p>
+        <div class="lib-card ${state.book==='ncert'?'on':''}" onclick="pick('book','ncert')"><div class="t">NCERT Science \— Class 9</div><div class="s">Platform \· Public</div></div>
+        <div class="lib-card ${state.book==='cbse'?'on':''}" onclick="pick('book','cbse')"><div class="t">CBSE Maths Workbook</div><div class="s">Shared by another teacher</div></div>
+        <div class="lib-card ${state.book==='mine'?'on':''}" onclick="pick('book','mine')"><div class="t">My Chemistry Notes.pdf</div><div class="s">Private upload</div></div>
+        <button class="app-btn btn-secondary" style="border-color:var(--field)!important;color:var(--sub);">+ Upload Book</button>
+        <button class="app-btn btn-primary" style="margin-top:1rem;" ${!state.book?'disabled':''} onclick="go('setup')">Create New Exam Paper</button>
+      </div>`;
+
+    case 'setup': {
+      const classes=['Grade 8','Grade 9','Grade 10'];
+      const subjects=['Science','Maths','English'];
+      const lessons=['Ch.1','Ch.2','Ch.3','Ch.4','Ch.5','Ch.6'];
+      return `
+      <div class="statusbar"><span>9:41</span><span>\●\●\●</span></div>
+      <div class="topbar"><div class="backbtn" onclick="back()">\←</div><div class="title">New Exam Paper</div></div>
+      <div class="body">
+        <div class="field-label">Class \— required</div>
+        <div class="chiprow">${classes.map(c=>`<div class="chip ${state.cls===c?'on':''}" onclick="pick('cls','${c}')">${c}</div>`).join('')}</div>
+        <div class="field-label">Subject \— required</div>
+        <div class="chiprow">${subjects.map(s=>`<div class="chip ${state.subject===s?'on':''}" onclick="pick('subject','${s}')">${s}</div>`).join('')}</div>
+        <div class="field-label">Lessons \— optional</div>
+        <div class="chiprow">${lessons.map(l=>`<div class="chip ${(state.lessons||[]).includes(l)?'on':''}" onclick="toggleLesson('${l}')">${l}</div>`).join('')}</div>
+        <div class="field" style="cursor:default;"><span>Book</span><span style="font-size:.72rem;color:var(--sub);">${bookName(state.book)}</span></div>
+        <button class="app-btn btn-primary" style="margin-top:.4rem;" ${(!state.cls||!state.subject)?'disabled':''} onclick="go('conversation')">Start Conversation \→</button>
+      </div>`;
+    }
+
+    case 'conversation': return `
+      <div class="statusbar"><span>9:41</span><span>\●\●\●</span></div>
+      <div class="topbar"><div class="backbtn" onclick="back()">\←</div><div class="title">Question 1</div></div>
+      <div class="body" style="display:flex;flex-direction:column;" id="convoBody">
+        ${renderConvo()}
+      </div>`;
+
+    case 'marks': return `
+      <div class="statusbar"><span>9:41</span><span>\●\●\●</span></div>
+      <div class="topbar"><div class="backbtn" onclick="back()">\←</div><div class="title">Question 1 \· Marks</div></div>
+      <div class="body">
+        <p class="sub" style="margin-top:0;">How many marks in total?</p>
+        <div class="marks-box"><div class="marks-num">${state.totalMarks}</div><div class="marks-label">Total marks</div></div>
+        <div class="stepper"><button onclick="bumpTotal(-1)">\−</button><span style="font-size:.7rem;color:var(--sub);">adjust</span><button onclick="bumpTotal(1)">+</button></div>
+        <p class="sub">Split between (a) and (b)</p>
+        <div style="display:flex;gap:.5rem;">
+          <div class="marks-box" style="flex:1;"><div class="marks-num">${state.markA}</div><div class="marks-label">Part (a)</div></div>
+          <div class="marks-box" style="flex:1;"><div class="marks-num">${state.markB}</div><div class="marks-label">Part (b)</div></div>
+        </div>
+        <div class="stepper"><button onclick="bumpSplit(-1)">A \−</button><button onclick="bumpSplit(1)">A +</button></div>
+        <button class="app-btn btn-primary" style="margin-top:1rem;" onclick="go('preview')">Confirm & Add Question</button>
+      </div>`;
+
+    case 'preview': return `
+      <div class="statusbar"><span>9:41</span><span>\●\●\●</span></div>
+      <div class="topbar"><div class="backbtn" onclick="back()">\←</div><div class="title">Preview</div></div>
+      <div class="body">
+        <div class="preview-line"><span>Q1 (a) MCQ</span><span>${state.markA} marks</span></div>
+        <div class="preview-line"><span>Q1 (b) Fill in blanks</span><span>${state.markB} marks</span></div>
+        <div class="preview-line" style="opacity:.4;"><span>Q2 \— not yet created</span><span>\—</span></div>
+        <div style="display:flex;justify-content:space-between;margin-top:.8rem;font-size:.78rem;font-weight:600;">
+          <span>Total so far</span><span>${state.totalMarks} marks</span>
+        </div>
+        <button class="app-btn btn-secondary" onclick="go('conversation')">+ Add Another Question</button>
+        <button class="app-btn btn-primary" style="margin-top:.6rem;" onclick="go('review')">Finish Paper</button>
+      </div>`;
+
+    case 'review': return `
+      <div class="statusbar"><span>9:41</span><span>\●\●\●</span></div>
+      <div class="topbar"><div class="backbtn" onclick="back()">\←</div><div class="title">Final Review</div></div>
+      <div class="body checklist">
+        <div class="prow"><span class="k">Class &amp; subject</span><span class="badge-ok">\✓ checked</span></div>
+        <div class="prow"><span class="k">Lesson coverage</span><span class="badge-ok">\✓ checked</span></div>
+        <div class="prow"><span class="k">Numbering</span><span class="badge-ok">\✓ checked</span></div>
+        <div class="prow"><span class="k">Total marks: ${state.totalMarks}</span><span class="badge-ok">\✓ checked</span></div>
+        <button class="app-btn btn-primary" style="margin-top:1rem;" onclick="go('final')">Approve Paper</button>
+      </div>`;
+
+    case 'final': return `
+      <div class="statusbar"><span>9:41</span><span>\●\●\●</span></div>
+      <div class="topbar"><div class="backbtn" onclick="back()">\←</div><div class="title">Final Paper</div></div>
+      <div class="body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;">
+        <div class="pdf-mock"><div class="h"></div><div></div><div style="width:90%"></div><div style="width:80%"></div><div style="width:85%;margin-bottom:10px;"></div><div></div><div style="width:70%"></div></div>
+        <button class="app-btn btn-primary" style="margin-top:1.2rem;" onclick="alert('That\’s the full flow \— tap Restart to try it again.')">Download PDF</button>
+      </div>`;
+  }
+}
+
+function bookName(b){ return b==='ncert'?'NCERT Science Cl.9':b==='cbse'?'CBSE Maths Workbook':b==='mine'?'My Chemistry Notes':'\—'; }
+
+function pick(key,val){ state[key]=val; render(); }
+function toggleLesson(l){
+  state.lessons = state.lessons || [];
+  const i = state.lessons.indexOf(l);
+  if(i>-1) state.lessons.splice(i,1); else state.lessons.push(l);
+  render();
+}
+function bumpTotal(d){ state.totalMarks = Math.max(1, state.totalMarks+d); render(); }
+function bumpSplit(d){
+  state.markA = Math.max(0, Math.min(state.totalMarks, state.markA+d));
+  state.markB = state.totalMarks - state.markA;
+  render();
+}
+
+function renderConvo(){
+  let html='';
+  for(let i=0;i<state.qStep;i++){
+    const line = convoScript[i];
+    if(line.who==='choice') continue;
+    html += `<div class="bubble ${line.who}">${line.text}</div>`;
+  }
+  const next = convoScript[state.qStep];
+  if(!next){
+    html += `<button class="app-btn btn-primary" style="margin-top:auto;" onclick="go('marks')">Continue to Marks \→</button>`;
+  } else if(next.who==='choice'){
+    html += `<div class="choice-row" style="margin-top:.3rem;">
+      <div class="choice" onclick="advanceConvo()">I'll write it myself</div>
+      <div class="choice" onclick="advanceConvo()">You create it for me</div>
+    </div>`;
+  } else {
+    html += `<button class="app-btn btn-secondary" style="margin-top:auto;" onclick="advanceConvo()">Continue \→</button>`;
+  }
+  return html;
+}
+function advanceConvo(){
+  state.qStep++;
+  render();
+}
+
+/* ---------- render orchestration ---------- */
+function render(){
+  document.getElementById('screen').innerHTML = screenHTML();
+  const c = copy[state.screen];
+  document.getElementById('stepEyebrow').textContent = c.eyebrow;
+  document.getElementById('stepTitle').textContent = c.title;
+  document.getElementById('stepDesc').textContent = c.desc;
+  document.getElementById('stepHintText').textContent = c.hint;
+
+  const dotsEl = document.getElementById('dots');
+  dotsEl.innerHTML = order.map(s=>`<div class="dot ${s===state.screen?'on':''}"></div>`).join('');
+
+  const idx = order.indexOf(state.screen);
+  document.getElementById('flowMini').innerHTML = order.map((s,i)=>{
+    const label = s.charAt(0).toUpperCase()+s.slice(1);
+    return `<span class="n ${i<=idx?'done':''}">${label}</span>` + (i<order.length-1?'<span class="sep">\→</span>':'');
+  }).join('');
+}
+
+document.getElementById('restart').addEventListener('click', restart);
+render();
+</script>
+</body>
+</html>
